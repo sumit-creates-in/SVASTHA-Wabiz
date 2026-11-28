@@ -1285,11 +1285,26 @@ apiRouter.post("/workflows", async (req, res) => {
       .json({ error: "name, templateName and number are required" });
     return;
   }
+  // Restoring a lost workflow: keep its old public address (/api/hooks/<key>) and secret, so the apps that
+  // call it need no change. Otherwise a fresh key is made from the name, as before.
+  let key = newKey(body.name);
+  if (body.key !== undefined && body.key !== null && body.key !== "") {
+    key = String(body.key);
+    if (!/^[a-z0-9-]{6,60}$/.test(key)) {
+      res.status(400).json({ error: "key must be 6-60 of a-z 0-9 -" });
+      return;
+    }
+    if (await Workflow.exists({ key })) {
+      res.status(409).json({ error: "That key is already used by another workflow" });
+      return;
+    }
+  }
+  const secret = typeof body.secret === "string" ? body.secret.trim() : "";
   const w = await Workflow.create({
     name: body.name,
     description: body.description || "",
-    key: newKey(body.name),
-    secret: "", // no secret by default — public endpoint
+    key,
+    secret, // blank (default) = public endpoint
     number: body.number,
     templateName: body.templateName,
     templateLanguage: body.templateLanguage || "en",
