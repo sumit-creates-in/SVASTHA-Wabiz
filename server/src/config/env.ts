@@ -22,6 +22,8 @@ export const env = {
     businessAccountId: e.WHATSAPP_BUSINESS_ACCOUNT_ID || "",
     verifyToken: e.WHATSAPP_VERIFY_TOKEN || "svastha-verify",
     appSecret: e.WHATSAPP_APP_SECRET || "",
+    /** Meta Graph API version override, e.g. "v26.0" (blank = the default in services/whatsapp.ts). */
+    graphVersion: e.META_GRAPH_VERSION || "",
   },
   // No AI keys here: this app never calls a model. One Mind does (see services/brain.ts).
   /**

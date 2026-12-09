@@ -2,7 +2,17 @@ import axios from "axios";
 import { env } from "../config/env";
 import { IWabaNumber, WabaNumber } from "../models";
 
-const GRAPH = "https://graph.facebook.com/v21.0";
+/**
+ * Meta Graph API version for every WhatsApp call (2026-12-09). Meta removes v21.0 on 21 Jan 2027.
+ * Railway variable META_GRAPH_VERSION (a valid "vNN.N") overrides the default: that is the quick undo
+ * (set it to v21.0, works until 21 Jan 2027). A mistyped value is ignored, so it can never break sending.
+ */
+export const DEFAULT_GRAPH_VERSION = "v26.0";
+export function graphVersion(v: string | undefined = env.whatsapp.graphVersion): string {
+  const t = (v ?? "").trim();
+  return /^v\d{1,3}\.\d$/.test(t) ? t : DEFAULT_GRAPH_VERSION;
+}
+export const GRAPH = `https://graph.facebook.com/${graphVersion()}`;
 
 export interface NumberLike {
   phoneNumberId: string;

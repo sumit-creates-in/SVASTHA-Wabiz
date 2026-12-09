@@ -145,9 +145,12 @@ routes/hooks.ts         public workflow endpoints
 >
 > Manual equivalent, if you prefer the Graph API:
 > ```
-> POST https://graph.facebook.com/v21.0/<WABA_ID>/subscribed_apps
-> GET  https://graph.facebook.com/v21.0/<WABA_ID>/subscribed_apps   # check who's listening
+> POST https://graph.facebook.com/v26.0/<WABA_ID>/subscribed_apps
+> GET  https://graph.facebook.com/v26.0/<WABA_ID>/subscribed_apps   # check who's listening
 > ```
+>
+> The server calls Graph API **v26.0** (Meta removes v21.0 on 21 Jan 2027). To use another version without a code
+> change, set the Railway variable `META_GRAPH_VERSION` (for example `v27.0`); a mistyped value is ignored.
 
 3. Repeat for the second WABA if your numbers are under different Business Accounts.
 4. Switch the app from **Development** to **Live** at the top of the App Dashboard, or production messages won't be delivered.
