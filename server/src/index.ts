@@ -18,6 +18,7 @@ import { runMigrations } from "./models";
 import { seedNumberFromEnv } from "./routes/auth";
 import { seedRecommendedSetup } from "./seed";
 import { startBrain, brainStatus } from "./services/brain";
+import { mediaLeadsStatus } from "./services/mediaLeads";
 
 async function main() {
   const app = express();
@@ -34,7 +35,7 @@ async function main() {
   app.use(express.urlencoded({ extended: true }));
 
   app.get("/api/health", (_req, res) =>
-    res.json({ ok: true, name: "SVASTHA WABIZ", brain: brainStatus() })
+    res.json({ ok: true, name: "SVASTHA WABIZ", brain: brainStatus(), mediaLeads: mediaLeadsStatus() })
   );
   app.use("/api/webhook", webhookRouter); // Meta → us
   app.use("/api/hooks", hooksRouter); // your apps → us (workflow triggers)

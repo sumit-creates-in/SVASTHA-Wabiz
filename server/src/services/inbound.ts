@@ -10,6 +10,7 @@ import * as wa from "./whatsapp";
 import { decide } from "./ai";
 import type { BrainAction } from "./brain";
 import { scheduleFollowUps, cancelFollowUps } from "./followups";
+import { queueMediaLead, MEDIA_TYPES, MediaLeadReason } from "./mediaLeads";
 import { applyRecipientStatus, recordBroadcastReply } from "./broadcast";
 import { emit } from "../realtime";
 import {
@@ -216,9 +217,27 @@ export async function handleInboundMessage(
   }
   if (contact.optedOut) return;
 
+  // When the bot will not answer (a voice note / picture, or the AI step is off or failed), a sender who is
+  // not a member becomes ONE sales lead in the CRM (sales plan phase 2, 10 Dec 2026). Fire and forget.
+  // Only on numbers where the bot is on: a number without the bot (e.g. the Utility number) is not a sales line.
+  const isMedia = (MEDIA_TYPES as readonly string[]).includes(type);
+  const leadIfUnanswered = (reason: MediaLeadReason) => {
+    if (!number.aiEnabled) return;
+    if (!isMedia && !["text", "button", "interactive"].includes(type)) return; // stickers, reactions, location
+    queueMediaLead({
+      contact,
+      conversation,
+      type,
+      waMessageId: msg.id,
+      profileName,
+      reason: isMedia ? "media" : reason,
+    });
+  };
+
   // ── 2. AI eligibility ─────────────────────────────────
   if (!settings.aiGlobalEnabled) {
     console.log(`[ai-debug] ❌ blocked: aiGlobalEnabled is OFF in Settings`);
+    leadIfUnanswered("ai_off");
     return;
   }
   if (!number.aiEnabled) {
@@ -244,6 +263,7 @@ export async function handleInboundMessage(
     console.log(
       `[ai-debug] ❌ blocked: message type "${type}" is not handled by AI`,
     );
+    leadIfUnanswered("media");
     return;
   }
   console.log(
@@ -268,6 +288,7 @@ export async function handleInboundMessage(
     console.log(
       `[ai-debug]   lastInboundAt=${conversation.lastInboundAt}, optedOut=${contact.optedOut}, numberQuality=${number.qualityRating}`,
     );
+    leadIfUnanswered("ai_blocked");
     return;
   }
   console.log(`[ai-debug] ✅ compliance gate passed for ${waId}`);
@@ -276,6 +297,7 @@ export async function handleInboundMessage(
   const quota = await consumeAiQuota(conversation, settings);
   if (!quota.allowed) {
     console.log(`[ai-debug] ❌ blocked: ${quota.reason} for ${waId}`);
+    leadIfUnanswered("ai_quota");
     return;
   }
   console.log(`[ai-debug] ✅ quota OK for ${waId}`);
@@ -307,6 +329,8 @@ export async function handleInboundMessage(
       status: "sent",
     });
   }
+  // One Mind failed: the customer got at most the offline line, so sales should call.
+  if (decision.offline || (!decision.text && decision.error)) leadIfUnanswered("brain_error");
   if (decision.kind === "none") return;
 
   // ── 7b. Ordinary text reply ───────────────────────────

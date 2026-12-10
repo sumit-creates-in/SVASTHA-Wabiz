@@ -38,4 +38,14 @@ export const env = {
     apiKey: e.BRAIN_API_KEY || "",
     channel: e.BRAIN_CHANNEL || "whatsapp_business",
   },
+  /**
+   * Voice notes / pictures from non-members become a sales lead in the CRM (services/mediaLeads.ts).
+   * No CRM_MEDIA_LEAD_KEY = nothing is ever sent (the off switch). The key is issued in the CRM for
+   * source "wabiz_media".
+   */
+  crm: {
+    intakeUrl:
+      e.CRM_INTAKE_URL || "https://api-production-eb773.up.railway.app/v1/intake/lead",
+    mediaLeadKey: e.CRM_MEDIA_LEAD_KEY || "",
+  },
 };

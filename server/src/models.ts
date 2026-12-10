@@ -1045,6 +1045,8 @@ export interface ISettings extends Document {
   maxLinksPerReply: number;
   conservativeOnYellowQuality: boolean;
   autoPauseMarketingOnDegrade: boolean;
+  /** Voice notes / pictures from non-members the bot cannot answer become a CRM lead (also needs CRM_MEDIA_LEAD_KEY). */
+  mediaLeadsEnabled: boolean;
   escalationMessage: string;
   // ── Svastha app customer lookup ──
   customerLookupEnabled: boolean;
@@ -1113,6 +1115,7 @@ const settingsSchema = new Schema<ISettings>(
     maxLinksPerReply: { type: Number, default: 1 },
     conservativeOnYellowQuality: { type: Boolean, default: true },
     autoPauseMarketingOnDegrade: { type: Boolean, default: true },
+    mediaLeadsEnabled: { type: Boolean, default: true },
     escalationMessage: {
       type: String,
       default:

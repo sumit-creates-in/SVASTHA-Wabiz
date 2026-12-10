@@ -81,6 +81,12 @@ export default function SettingsPage() {
               </label>
             </div>
             <OneMindNote />
+            <Toggle
+              checked={s.mediaLeadsEnabled !== false}
+              onChange={(v) => setS({ ...s, mediaLeadsEnabled: v })}
+              label="Send voice notes and pictures from new people to sales"
+              hint="When someone who is not a member sends a voice note, picture, video or document (or the bot cannot answer), one lead goes to the CRM so sales can call. At most once a day per phone number. Works only when CRM_MEDIA_LEAD_KEY is set on the server."
+            />
           </div>
 
           {/* ── AI safety ── */}

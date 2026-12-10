@@ -417,6 +417,7 @@ export interface Settings {
   maxLinksPerReply: number;
   conservativeOnYellowQuality: boolean;
   autoPauseMarketingOnDegrade: boolean;
+  mediaLeadsEnabled: boolean;
   escalationMessage: string;
   customerLookupEnabled: boolean;
   customerLookupUrl: string;

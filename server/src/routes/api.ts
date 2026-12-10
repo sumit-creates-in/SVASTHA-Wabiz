@@ -1470,6 +1470,7 @@ apiRouter.patch("/settings", async (req, res) => {
     "maxLinksPerReply",
     "conservativeOnYellowQuality",
     "autoPauseMarketingOnDegrade",
+    "mediaLeadsEnabled",
     "escalationMessage",
     "customerLookupEnabled",
     "customerLookupUrl",
