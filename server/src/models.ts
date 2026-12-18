@@ -249,6 +249,8 @@ export interface IMessage extends Document {
   error?: string;
   errorCode?: number;
   sentBy?: Types.ObjectId;
+  /** Name of the CRM team member who sent it from the CRM Chats page (2026-12-18). */
+  sentByName?: string;
 }
 const messageSchema = new Schema<IMessage>(
   {
@@ -275,6 +277,7 @@ const messageSchema = new Schema<IMessage>(
     error: String,
     errorCode: { type: Number, index: true },
     sentBy: { type: Schema.Types.ObjectId, ref: "User" },
+    sentByName: String,
   },
   { timestamps: true },
 );

@@ -8,6 +8,7 @@ import { webhookRouter } from "./routes/webhook";
 import { hooksRouter } from "./routes/hooks";
 import { authRouter, ensureAdmin } from "./routes/auth";
 import { apiRouter } from "./routes/api";
+import { crmRouter } from "./routes/crm";
 import { requireAuth } from "./middleware/auth";
 import { initRealtime } from "./realtime";
 import { startScheduler } from "./services/broadcast";
@@ -41,6 +42,7 @@ async function main() {
   app.use("/api/webhook", webhookRouter); // Meta → us
   app.use("/api/hooks", hooksRouter); // your apps → us (workflow triggers)
   app.use("/api/auth", authRouter);
+  app.use("/api/crm", crmRouter); // the CRM Chats page sends through here (key CRM_CHATS_KEY)
   app.use("/api", requireAuth, apiRouter);
 
   const publicDir = path.join(__dirname, "..", "public");

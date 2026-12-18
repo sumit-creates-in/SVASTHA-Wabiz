@@ -120,7 +120,7 @@ export async function syncOnce(): Promise<number> {
         id: String(m._id),
         direction: m.direction,
         author: AUTHOR[m.author] ?? "system",
-        author_name: m.sentBy ? userById.get(String(m.sentBy)) ?? null : null,
+        author_name: m.sentByName || (m.sentBy ? userById.get(String(m.sentBy)) ?? null : null),
         kind: m.type || "text",
         body: m.text || "",
         status: m.status || null,
