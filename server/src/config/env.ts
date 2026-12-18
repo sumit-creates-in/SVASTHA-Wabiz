@@ -48,4 +48,13 @@ export const env = {
       e.CRM_INTAKE_URL || "https://api-production-eb773.up.railway.app/v1/intake/lead",
     mediaLeadKey: e.CRM_MEDIA_LEAD_KEY || "",
   },
+  /**
+   * Copy of every chat to the CRM "Chats" page (services/crmChats.ts, 2026-12-18). Both empty = off.
+   * CRM_CHATS_URL = https://<crm api>/v1/intake/chats ; CRM_CHATS_KEY = the CRM's CHATS_INGEST_KEY.
+   */
+  crmChats: {
+    url: e.CRM_CHATS_URL || "",
+    key: e.CRM_CHATS_KEY || "",
+    backfillDays: Math.max(0, Math.min(90, parseInt(e.CRM_CHATS_BACKFILL_DAYS || "30", 10) || 30)),
+  },
 };

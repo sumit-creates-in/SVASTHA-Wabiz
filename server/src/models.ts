@@ -278,6 +278,8 @@ const messageSchema = new Schema<IMessage>(
   },
   { timestamps: true },
 );
+// the CRM chat copy reads "changed since" in this order (services/crmChats.ts, 2026-12-18)
+messageSchema.index({ updatedAt: 1, _id: 1 });
 export const Message = model<IMessage>("Message", messageSchema);
 
 // ── Template ────────────────────────────────────────────

@@ -19,6 +19,7 @@ import { seedNumberFromEnv } from "./routes/auth";
 import { seedRecommendedSetup } from "./seed";
 import { startBrain, brainStatus } from "./services/brain";
 import { mediaLeadsStatus } from "./services/mediaLeads";
+import { crmChatsStatus, startCrmChatsSync } from "./services/crmChats";
 
 async function main() {
   const app = express();
@@ -35,7 +36,7 @@ async function main() {
   app.use(express.urlencoded({ extended: true }));
 
   app.get("/api/health", (_req, res) =>
-    res.json({ ok: true, name: "SVASTHA WABIZ", brain: brainStatus(), mediaLeads: mediaLeadsStatus() })
+    res.json({ ok: true, name: "SVASTHA WABIZ", brain: brainStatus(), mediaLeads: mediaLeadsStatus(), crmChats: crmChatsStatus() })
   );
   app.use("/api/webhook", webhookRouter); // Meta → us
   app.use("/api/hooks", hooksRouter); // your apps → us (workflow triggers)
@@ -63,6 +64,7 @@ async function main() {
   startWorkflowScheduler();
   startFollowUpScheduler();
   startHealthSync();
+  startCrmChatsSync();
 
   server.listen(env.port, () => {
     console.log(`[server] SVASTHA WABIZ listening on :${env.port}`);
