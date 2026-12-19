@@ -57,6 +57,38 @@ export function sendText(
   return send(num, { to, type: "text", text: { body, preview_url: true } });
 }
 
+/** A picture, voice note, video or document from a web link (CRM Chats Phase 4, 2026-12-19). */
+export function sendMediaLink(
+  num: NumberLike,
+  to: string,
+  type: "image" | "audio" | "video" | "document",
+  link: string,
+  caption?: string,
+  filename?: string,
+): Promise<SendResult> {
+  const media: Record<string, string> = { link };
+  if (caption && type !== "audio") media.caption = caption;
+  if (filename && type === "document") media.filename = filename;
+  return send(num, { to, type, [type]: media });
+}
+
+/** Downloads a received file from Meta (the media id's short-lived URL needs the same token). */
+export async function downloadMedia(
+  num: NumberLike,
+  mediaId: string,
+  maxBytes: number,
+): Promise<{ data: Buffer; mime: string } | undefined> {
+  const url = await getMediaUrl(num, mediaId);
+  if (!url) return undefined;
+  const r = await axios.get(url, {
+    headers: { Authorization: `Bearer ${num.tokenOverride || env.whatsapp.token}` },
+    responseType: "arraybuffer",
+    maxContentLength: maxBytes,
+    timeout: 60000,
+  });
+  return { data: Buffer.from(r.data), mime: String(r.headers["content-type"] || "application/octet-stream") };
+}
+
 export function sendTemplate(
   num: NumberLike,
   to: string,

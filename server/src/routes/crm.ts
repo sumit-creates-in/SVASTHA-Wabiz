@@ -10,6 +10,9 @@
  *   POST /api/crm/conversations/:id/messages      { text, agent_name, pause_minutes }
  *   POST /api/crm/conversations/:id/template      { templateName, language, bodyParams, agent_name, pause_minutes }
  *   POST /api/crm/conversations/:id/bot           { paused_until: ISO | null }  (take over / hand back)
+ * Phase 4 (2026-12-19):
+ *   GET  /api/crm/media/:messageId                the file of a message (received: from Meta; sent: from its link)
+ *   POST /api/crm/conversations/:id/media         { type, url, caption, file_name, agent_name, pause_minutes }
  */
 import crypto from "crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
@@ -158,4 +161,85 @@ crmRouter.post("/conversations/:id/bot", async (req, res) => {
   ).lean();
   if (conv) emit("conversation:update", conv);
   res.json({ ok: true, bot_state: conv?.aiEnabled === false ? "off" : until ? "paused" : "bot" });
+});
+
+const MAX_FILE = 25 * 1024 * 1024;
+crmRouter.get("/media/:id", async (req, res) => {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) {
+    res.status(404).json({ error: "No such message" });
+    return;
+  }
+  const msg = await Message.findById(req.params.id).lean();
+  if (!msg || (!msg.mediaId && !msg.mediaUrl)) {
+    res.status(404).json({ error: "This message has no file" });
+    return;
+  }
+  try {
+    let file: { data: Buffer; mime: string } | undefined;
+    if (msg.mediaId) {
+      const number = await WabaNumber.findById(msg.number).lean();
+      if (!number) throw new Error("number not found");
+      file = await wa.downloadMedia(number as any, msg.mediaId, MAX_FILE);
+    } else if (/^https:\/\//.test(String(msg.mediaUrl))) {
+      const r = await fetch(String(msg.mediaUrl), { signal: AbortSignal.timeout(60_000) });
+      if (r.ok) file = { data: Buffer.from(await r.arrayBuffer()), mime: r.headers.get("content-type") || "application/octet-stream" };
+    }
+    if (!file) {
+      res.status(404).json({ error: "Meta no longer has this file" });
+      return;
+    }
+    if (file.data.length > MAX_FILE) {
+      res.status(413).json({ error: "File too big" });
+      return;
+    }
+    res.setHeader("Content-Type", file.mime);
+    res.setHeader("Content-Length", String(file.data.length));
+    res.end(file.data);
+  } catch (err) {
+    const big = /maxContentLength/i.test(String((err as Error).message));
+    res.status(big ? 413 : 502).json({ error: big ? "File too big" : "Could not download the file from Meta" });
+  }
+});
+
+const MEDIA_TYPES = new Set(["image", "audio", "video", "document"]);
+crmRouter.post("/conversations/:id/media", async (req, res) => {
+  const found = await load(req.params.id);
+  if (!found) {
+    res.status(404).json({ error: "Chat not found in Wabiz" });
+    return;
+  }
+  const { conv, number, contact } = found;
+  const type = String(req.body?.type || "");
+  const url = String(req.body?.url || "");
+  if (!MEDIA_TYPES.has(type) || !/^https:\/\//.test(url)) {
+    res.status(400).json({ error: "A file type (image, audio, video, document) and an https link are needed" });
+    return;
+  }
+  const caption = String(req.body?.caption || "").trim().slice(0, 1000);
+  const fileName = String(req.body?.file_name || "").trim().slice(0, 100) || undefined;
+  const gate = canSendFreeform(conv, contact, number, await getSettings());
+  if (!gate.allowed) {
+    res.status(409).json({ error: gate.reason, needsTemplate: !insideWindow(conv) });
+    return;
+  }
+  const result = await wa.sendMediaLink(number, contact.waId, type as any, url, caption, fileName);
+  const label = type === "image" ? "picture" : type === "audio" ? "voice note" : type;
+  const text = caption || `[${label}]`;
+  if (result.error) {
+    res.status(502).json({ error: `WhatsApp did not accept it: ${result.error}` });
+    return;
+  }
+  const msg = await Message.create({
+    conversation: conv._id, contact: contact._id, number: number._id,
+    direction: "out", author: "human", type, text, mediaUrl: url,
+    waMessageId: result.waMessageId, status: "sent", sentByName: agentName(req.body?.agent_name),
+  });
+  await recordNumberSend(number);
+  conv.lastMessageAt = new Date();
+  conv.lastMessagePreview = text.slice(0, 120);
+  const until = pauseUntil(req.body?.pause_minutes);
+  if (until) conv.aiPausedUntil = until;
+  await conv.save();
+  emit("message:new", { message: msg.toObject(), conversation: conv.toObject() });
+  res.json({ id: String(msg._id), status: "sent", sent_at: msg.get("createdAt") });
 });

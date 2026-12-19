@@ -125,6 +125,8 @@ export async function syncOnce(): Promise<number> {
         body: m.text || "",
         status: m.status || null,
         sent_at: new Date(m.createdAt).toISOString(),
+        // Phase 4 (2026-12-19): the CRM then fetches the file from GET /api/crm/media/:id
+        has_media: Boolean(m.mediaId || m.mediaUrl),
       })),
     });
   }
